@@ -180,18 +180,25 @@ class TalkBridgeApp(tk.Tk):
             self._append_text(original_widget, display_text)
 
             self._set_status("Translating...")
-            try:
-                translated_other = translator.translate(plain_text, src=source_language, dest=other_language).text
-                translated_english = translator.translate(plain_text, src=source_language, dest="en").text
-            except Exception as exc:
-                self._set_status("Translation failed.")
-                self._show_error("Translation error", str(exc))
-                return
+            other_name = "Chinese" if other_language == "zh-cn" else "Vietnamese"
+            failures = {}
+            for language, name, widget in (
+                (other_language, other_name, other_widget),
+                ("en", "English", english_widget),
+            ):
+                try:
+                    translation = translator.translate(plain_text, src=source_language, dest=language).text
+                except Exception as exc:
+                    failures[name] = str(exc)
+                else:
+                    self._append_text(widget, translation)
 
-            self._append_text(other_widget, translated_other)
-            self._append_text(english_widget, translated_english)
-
-            self._set_status("Ready.")
+            if failures:
+                self._set_status(f"Translation failed for {' and '.join(failures)}.")
+                details = "\n".join(f"{name}: {error}" for name, error in failures.items())
+                self._show_error("Translation error", details)
+            else:
+                self._set_status("Ready.")
         finally:
             self._enable_buttons()
 
